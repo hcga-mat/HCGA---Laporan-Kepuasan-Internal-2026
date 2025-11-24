@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Interaktif - Kepuasan Internal HCGA 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals (bg-gray-50, bg-white) with Blue accents (text-blue-700, bg-blue-700) -->
+    <!-- Application Structure Plan: Menggunakan struktur SPA (Single Page Application) dengan navigasi tab ('Dashboard', 'Action Plan', 'Hasil Survei', 'Laporan') untuk memisahkan konteks. Ini dipilih karena meniru struktur logis dari template Google Sheets (Dashboard, Action Plan, Data, Report) dan memudahkan pengguna menemukan informasi spesifik tanpa scrolling panjang. Interaksi utama berfokus pada pemfilteran data survei per triwulan (Q1-Q4) di 'Hasil Survei' untuk melihat detail skor, data per divisi, dan masukan kualitatif. -->
+    <!-- Visualization & Content Choices: 1. SMART Goal (Sheet 1) -> Inform -> Kartu HTML/Tailwind -> Statis -> Menetapkan konteks utama (Goal: Inform). 2. Hasil Q1-Q4 (Sheet 1) -> Change -> Line Chart (Chart.js) -> Interaktif (Tooltip) -> Menunjukkan tren skor vs target 85% (Goal: Change). 3. Action Plan (Sheet 2) -> Organize -> Tabel HTML/Tailwind + Progress Bar CSS -> Statis -> Menampilkan status progres proyek (Goal: Organize). 4. Data Survei (Sheet 3) -> Compare/Inform -> Bar Chart (Chart.js) + Daftar HTML -> Interaktif (Filter Q1-Q4) -> Membandingkan skor antar divisi & menampilkan saran (Goal: Compare/Inform). 5. Laporan (Sheet 5) -> Inform -> Teks dan Tabel HTML -> Statis -> Menyajikan analisis kualitatif dan tindak lanjut (Goal: Inform). -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .nav-link {
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .nav-link.active {
+            background-color: #1D4ED8;
+            color: white;
+            font-weight: 600;
+        }
+        .nav-link:not(.active):hover {
+            background-color: #EFF6FF;
+        }
+        .page {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        .page.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .kpi-card {
+            border: 1px solid #E5E7EB;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            background-color: white;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900">
+
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <h1 class="text-xl sm:text-2xl font-bold text-blue-800">Laporan Kepuasan Internal HCGA 2026</h1>
+                <nav class="hidden md:flex space-x-1">
+                    <button class="nav-link active" data-page="dashboard">Dashboard</button>
+                    <button class="nav-link" data-page="actionplan">Action Plan</button>
+                    <button class="nav-link" data-page="survey">Hasil Survei</button>
+                    <button class="nav-link" data-page="laporan">Laporan & Tindak Lanjut</button>
+                </nav>
+            </div>
+        </div>
+        <nav class="md:hidden bg-white shadow-md">
+            <div class="flex justify-around p-2">
+                <button class="nav-link active text-sm px-3 py-2 rounded-md" data-page="dashboard">Dashboard</button>
+                <button class="nav-link text-sm px-3 py-2 rounded-md" data-page="actionplan">Action Plan</button>
+                <button class="nav-link text-sm px-3 py-2 rounded-md" data-page="survey">Survei</button>
+                <button class="nav-link text-sm px-3 py-2 rounded-md" data-page="laporan">Laporan</button>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto p-4 sm:p-6 lg:p-8">
+
+        <div id="dashboard" class="page active">
+            <p class="text-lg text-gray-600 mb-6">Selamat datang di dashboard pemantauan SMART Goal 1.1. Halaman ini merangkum kemajuan pencapaian target kepuasan karyawan (Internal Customer Satisfaction) secara keseluruhan.</p>
+            
+            <div class="mb-8">
+                <h2 class="text-2xl font-semibold mb-4 text-gray-800">SMART Goal 1.1</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+                        <h3 class="font-semibold text-blue-700">Specific</h3>
+                        <p class="text-sm text-gray-600">Meningkatkan kepuasan seluruh karyawan terhadap layanan HCGA.</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+                        <h3 class="font-semibold text-blue-700">Measurable</h3>
+                        <p class="text-sm text-gray-600">Minimal 85% skor kepuasan dari survey Q1, Q2, Q3, Q4.</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+                        <h3 class="font-semibold text-blue-700">Achievable</h3>
+                        <p class="text-sm text-gray-600">Menggunakan survey digital & perbaikan proses.</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+                        <h3 class="font-semibold text-blue-700">Relevant</h3>
+                        <p class="text-sm text-gray-600">Kepuasan karyawan berdampak pada performa perusahaan.</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow border border-gray-200">
+                        <h3 class="font-semibold text-blue-700">Time-bound</h3>
+                        <p class="text-sm text-gray-600">Mencapai target pada akhir tahun 2026.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="kpi-card text-center">
+                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider">Target Kepuasan</h3>
+                    <p class="text-4xl font-bold text-blue-700">85%</p>
+                </div>
+                <div class="kpi-card text-center">
+                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider">Rata-rata Kumulatif</h3>
+                    <p id="kpi-rata-rata" class="text-4xl font-bold text-gray-800">0%</p>
+                </div>
+                <div class="kpi-card text-center">
+                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider">Status Goal 2026</h3>
+                    <p id="kpi-status" class="text-4xl font-bold text-gray-800">-</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 sm:p-6 rounded-lg shadow-md border border-gray-200">
+                <h2 class="text-2xl font-semibold mb-4 text-gray-800">Tren Skor Kepuasan Triwulanan</h2>
+                <p class="text-sm text-gray-500 mb-4">Grafik ini menunjukkan pergerakan skor kepuasan aktual (garis biru) dibandingkan dengan target 85% (garis merah putus-putus).</p>
+                <div class="chart-container">
+                    <canvas id="dashboardChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div id="actionplan" class="page">
+            <p class="text-lg text-gray-600 mb-6">Halaman ini merinci rencana aksi (action plan) yang disusun untuk mencapai SMART Goal 1.1, beserta status implementasi dan output yang diharapkan.</p>
+            <div class="bg-white shadow-md rounded-lg overflow-hidden border border-gray-200">
+                <table class="w-full">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="p-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider hidden md:table-cell">No</th>
+                            <th class="p-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Action Plan</th>
+                            <th class="p-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider hidden lg:table-cell">Output</th>
+                            <th class="p-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider hidden md:table-cell">Deadline</th>
+                            <th class="p-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        <tr class="hover:bg-gray-50">
+                            <td class="p-4 text-gray-700 hidden md:table-cell">1</td>
+                            <td class="p-4 text-gray-700">
+                                <span class="font-medium">Membuat sistem survey kepuasan internal</span>
+                                <span class="block text-sm text-gray-500 lg:hidden">Output: Form Q1–Q4 siap dipakai</span>
+                            </td>
+                            <td class="p-4 text-gray-700 hidden lg:table-cell">Form Q1–Q4 siap dipakai</td>
+                            <td class="p-4 text-gray-700 hidden md:table-cell">31 Jan 2026</td>
+                            <td class="p-4 text-gray-700">
+                                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                    <div class="bg-green-600 h-2.5 rounded-full" style="width: 100%"></div>
+                                </div>
+                                <span class="text-sm font-medium">100% (Selesai)</span>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="p-4 text-gray-700 hidden md:table-cell">2</td>
+                            <td class="p-4 text-gray-700">
+                                <span class="font-medium">Menyusun SOP pelayanan HCGA</span>
+                                <span class="block text-sm text-gray-500 lg:hidden">Output: Dokumen SOP Final</span>
+                            </td>
+                            <td class="p-4 text-gray-700 hidden lg:table-cell">Dokumen SOP Final</td>
+                            <td class="p-4 text-gray-700 hidden md:table-cell">15 Feb 2026</td>
+                            <td class="p-4 text-gray-700">
+                                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                    <div class="bg-green-600 h-2.5 rounded-full" style="width: 100%"></div>
+                                </div>
+                                <span class="text-sm font-medium">100% (Selesai)</span>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="p-4 text-gray-700 hidden md:table-cell">3</td>
+                            <td class="p-4 text-gray-700">
+                                <span class="font-medium">Membuat SLA layanan HCGA</span>
+                                <span class="block text-sm text-gray-500 lg:hidden">Output: Dokumen SLA disetujui</span>
+                            </td>
+                            <td class="p-4 text-gray-700 hidden lg:table-cell">Dokumen SLA disetujui COO & CEO</td>
+                            <td class="p-4 text-gray-700 hidden md:table-cell">28 Feb 2026</td>
+                            <td class="p-4 text-gray-700">
+                                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                    <div class="bg-green-600 h-2.5 rounded-full" style="width: 100%"></div>
+                                </div>
+                                <span class="text-sm font-medium">100% (Selesai)</span>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="p-4 text-gray-700 hidden md:table-cell">4</td>
+                            <td class="p-4 text-gray-700">
+                                <span class="font-medium">Melakukan evaluasi triwulan</span>
+                                <span class="block text-sm text-gray-500 lg:hidden">Output: Laporan evaluasi Q1–Q4</span>
+                            </td>
+                            <td class="p-4 text-gray-700 hidden lg:table-cell">Laporan evaluasi Q1–Q4</td>
+                            <td class="p-4 text-gray-700 hidden md:table-cell">Q1–Q4</td>
+                            <td class="p-4 text-gray-700">
+                                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                    <div class="bg-blue-600 h-2.5 rounded-full" style="width: 75%"></div>
+                                </div>
+                                <span class="text-sm font-medium">75% (On Progress Q3)</span>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="p-4 text-gray-700 hidden md:table-cell">5</td>
+                            <td class="p-4 text-gray-700">
+                                <span class="font-medium">Perbaikan layanan berdasarkan evaluasi</span>
+                                <span class="block text-sm text-gray-500 lg:hidden">Output: Implementasi perbaikan</span>
+                            </td>
+                            <td class="p-4 text-gray-700 hidden lg:table-cell">Implementasi perbaikan berkelanjutan</td>
+                            <td class="p-4 text-gray-700 hidden md:table-cell">Q1–Q4</td>
+                            <td class="p-4 text-gray-700">
+                                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                    <div class="bg-blue-600 h-2.5 rounded-full" style="width: 50%"></div>
+                                </div>
+                                <span class="text-sm font-medium">50% (On Progress Q2)</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="survey" class="page">
+            <p class="text-lg text-gray-600 mb-6">Halaman ini menampilkan hasil rinci dari survei kepuasan internal per triwulan. Gunakan tombol di bawah untuk beralih antara Q1, Q2, Q3, dan Q4.</p>
+            
+            <div class="mb-6 flex flex-wrap gap-2">
+                <button class="survey-btn active bg-blue-700 text-white font-medium py-2 px-4 rounded-lg" data-quarter="q1">Triwulan 1 (Q1)</button>
+                <button class="survey-btn bg-white text-blue-700 font-medium py-2 px-4 rounded-lg border border-gray-300 hover:bg-gray-100" data-quarter="q2">Triwulan 2 (Q2)</button>
+                <button class="survey-btn bg-white text-blue-700 font-medium py-2 px-4 rounded-lg border border-gray-300 hover:bg-gray-100" data-quarter="q3">Triwulan 3 (Q3)</button>
+                <button class="survey-btn bg-white text-blue-700 font-medium py-2 px-4 rounded-lg border border-gray-300 hover:bg-gray-100" data-quarter="q4">Triwulan 4 (Q4)</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="kpi-card text-center">
+                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider">Skor Rata-rata (1-5)</h3>
+                    <p id="survey-skor" class="text-4xl font-bold text-gray-800">-</p>
+                </div>
+                <div class="kpi-card text-center">
+                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider">% Kepuasan</h3>
+                    <p id="survey-kepuasan" class="text-4xl font-bold text-gray-800">-</p>
+                </div>
+                <div class="kpi-card text-center">
+                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider">Jumlah Responden</h3>
+                    <p id="survey-responden" class="text-4xl font-bold text-gray-800">-</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white p-4 sm:p-6 rounded-lg shadow-md border border-gray-200">
+                    <h2 class="text-2xl font-semibold mb-4 text-gray-800">Skor Kepuasan per Divisi</h2>
+                    <p class="text-sm text-gray-500 mb-4">Grafik ini membandingkan skor rata-rata kepuasan (skala 1-5) yang diberikan oleh setiap divisi.</p>
+                    <div class="chart-container" style="max-width: 100%; height: 350px;">
+                        <canvas id="divisiChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-4 sm:p-6 rounded-lg shadow-md border border-gray-200">
+                    <h2 class="text-2xl font-semibold mb-4 text-gray-800">Saran & Masukan Utama</h2>
+                    <p class="text-sm text-gray-500 mb-4">Berikut adalah beberapa tema masukan kualitatif yang paling sering muncul dari responden.</p>
+                    <ul id="survey-saran" class="space-y-3 list-disc list-inside text-gray-700">
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div id="laporan" class="page">
+            <p class="text-lg text-gray-600 mb-6">Bagian ini berisi analisis kualitatif, rencana tindak lanjut (corrective action), dan kesimpulan berdasarkan data yang telah terkumpul.</p>
+            
+            <div class="space-y-8">
+                <div class="bg-white p-4 sm:p-6 rounded-lg shadow-md border border-gray-200">
+                    <h2 class="text-2xl font-semibold mb-4 text-gray-800">Analisa Triwulan (Contoh Q3)</h2>
+                    <div class="space-y-2 text-gray-700">
+                        <p><strong class="font-medium text-gray-900">Temuan Utama:</strong> Skor kumulatif masih di 84.5%, sedikit di bawah target 85%. Terdapat peningkatan signifikan dari Q2 (83%) ke Q3 (86%), menunjukkan perbaikan layanan mulai dirasakan.</p>
+                        <p><strong class="font-medium text-gray-900">Divisi Terdampak:</strong> Divisi Marketing dan Sales menunjukkan skor terendah (di bawah 4.0). Keluhan utama berfokus pada kecepatan respon permintaan ATK dan proses reimbursement.</p>
+                        <p><strong class="font-medium text-gray-900">Tren:</strong> Tren secara keseluruhan positif. Implementasi SLA baru di akhir Q2 tampaknya mulai memberikan dampak positif di Q3, terutama pada divisi IT dan Finance yang skornya naik.</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 sm:p-6 rounded-lg shadow-md border border-gray-200">
+                    <h2 class="text-2xl font-semibold mb-4 text-gray-800">Tindakan Perbaikan (Corrective Action)</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-max">
+                            <thead class="bg-gray-100">
+                                <tr>
+                                    <th class="p-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Masalah</th>
+                                    <th class="p-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Tindakan</th>
+                                    <th class="p-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">PIC</th>
+                                    <th class="p-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Deadline</th>
+                                    <th class="p-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                <tr class="hover:bg-gray-50">
+                                    <td class="p-3 text-gray-700">Kecepatan respon permintaan ATK (Divisi Sales)</td>
+                                    <td class="p-3 text-gray-700">Digitalisasi form permintaan ATK via GForm & penetapan 2 jam respon.</td>
+                                    <td class="p-3 text-gray-700">HCGA (GA)</td>
+                                    <td class="p-3 text-gray-700">30 Sep 2026</td>
+                                    <td class="p-3 text-gray-700"><span class="text-green-700 font-medium">Selesai</span></td>
+                                </tr>
+                                <tr class="hover:bg-gray-50">
+                                    <td class="p-3 text-gray-700">Alur proses reimbursement (Divisi Marketing)</td>
+                                    <td class="p-3 text-gray-700">Sosialisasi ulang SLA reimbursement dan perbaikan alur di SOP.</td>
+                                    <td class="p-3 text-gray-700">HCGA (HC) & Finance</td>
+                                    <td class="p-3 text-gray-700">15 Okt 2026</td>
+                                    <td class="p-3 text-gray-700"><span class="text-blue-700 font-medium">On Progress</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 sm:p-6 rounded-lg shadow-md border border-gray-200">
+                    <h2 class="text-2xl font-semibold mb-4 text-gray-800">Kesimpulan & Rekomendasi</h2>
+                    <div class="space-y-2 text-gray-700">
+                        <p><strong class="font-medium text-gray-900">Kesimpulan:</strong> Hingga Q3 2026, target 85% belum tercapai secara kumulatif (84.5%), namun tren perbaikan sangat positif dengan Q3 sendiri telah melampaui target (86%). Action plan berjalan sesuai jadwal.</p>
+                        <p><strong class="font-medium text-gray-900">Rekomendasi:</strong> Fokus pada Q4 untuk mempertahankan skor di atas 85%. Lanjutkan monitor implementasi perbaikan untuk Divisi Sales & Marketing. Lakukan survei singkat (pulse survey) khusus untuk 2 divisi tersebut di pertengahan Q4.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="mt-12 border-t border-gray-200 bg-white">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center text-sm text-gray-500">
+            &copy; 2026 Divisi HCGA. Laporan Interaktif Kepuasan Internal Customer.
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const mockSurveyData = {
+                q1: {
+                    skor: 4.1,
+                    responden: 85,
+                    kepuasan: 82.0,
+                    perDivisi: [
+                        { divisi: 'IT', skor: 4.2 },
+                        { divisi: 'Finance', skor: 4.0 },
+                        { divisi: 'Sales', skor: 3.9 },
+                        { divisi: 'Marketing', skor: 4.1 },
+                        { divisi: 'HR', skor: 4.3 },
+                    ],
+                    saran: [
+                        'Proses reimbursement agak lambat.',
+                        'Respon untuk perbaikan fasilitas (AC, lampu) perlu lebih cepat.',
+                        'SOP layanan HCGA belum tersosialisasi dengan baik.'
+                    ]
+                },
+                q2: {
+                    skor: 4.15,
+                    responden: 90,
+                    kepuasan: 83.0,
+                    perDivisi: [
+                        { divisi: 'IT', skor: 4.3 },
+                        { divisi: 'Finance', skor: 4.1 },
+                        { divisi: 'Sales', skor: 3.8 },
+                        { divisi: 'Marketing', skor: 4.0 },
+                        { divisi: 'HR', skor: 4.5 },
+                    ],
+                    saran: [
+                        'SLA untuk layanan sudah ada, tapi mohon dipatuhi.',
+                        'Request ATK seringkali tidak sesuai jadwal.',
+                        'Apresiasi untuk tim HC yang supportif.'
+                    ]
+                },
+                q3: {
+                    skor: 4.3,
+                    responden: 88,
+                    kepuasan: 86.0,
+                    perDivisi: [
+                        { divisi: 'IT', skor: 4.5 },
+                        { divisi: 'Finance', skor: 4.4 },
+                        { divisi: 'Sales', skor: 4.0 },
+                        { divisi: 'Marketing', skor: 4.1 },
+                        { divisi: 'HR', skor: 4.5 },
+                    ],
+                    saran: [
+                        'Proses reimbursement jauh lebih baik!',
+                        'Permintaan ATK sudah lebih cepat direspon.',
+                        'Mohon perhatikan kebersihan area pantry.'
+                    ]
+                },
+                q4: {
+                    skor: 4.35,
+                    responden: 92,
+                    kepuasan: 87.0,
+                    perDivisi: [
+                        { divisi: 'IT', skor: 4.5 },
+                        { divisi: 'Finance', skor: 4.4 },
+                        { divisi: 'Sales', skor: 4.2 },
+                        { divisi: 'Marketing', skor: 4.3 },
+                        { divisi: 'HR', skor: 4.4 },
+                    ],
+                    saran: [
+                        'Overall sudah sangat baik, terima kasih HCGA.',
+                        'Kebersihan pantry sudah meningkat.',
+                        'Pertahankan performa!'
+                    ]
+                }
+            };
+
+            const kpiRataRata = document.getElementById('kpi-rata-rata');
+            const kpiStatus = document.getElementById('kpi-status');
+            const surveySkor = document.getElementById('survey-skor');
+            const surveyKepuasan = document.getElementById('survey-kepuasan');
+            const surveyResponden = document.getElementById('survey-responden');
+            const surveySaranList = document.getElementById('survey-saran');
+            
+            const navLinks = document.querySelectorAll('.nav-link');
+            const pages = document.querySelectorAll('.page');
+            const surveyButtons = document.querySelectorAll('.survey-btn');
+
+            let dashboardChartInstance = null;
+            let divisiChartInstance = null;
+
+            function showPage(pageId) {
+                pages.forEach(page => {
+                    page.classList.toggle('active', page.id === pageId);
+                });
+                navLinks.forEach(link => {
+                    link.classList.toggle('active', link.dataset.page === pageId);
+                });
+                window.scrollTo(0, 0);
+            }
+
+            function updateSurveyView(quarter) {
+                const data = mockSurveyData[quarter];
+                if (!data) return;
+
+                surveySkor.textContent = data.skor.toFixed(1);
+                surveyKepuasan.textContent = data.kepuasan.toFixed(1) + '%';
+                surveyResponden.textContent = data.responden;
+
+                surveySaranList.innerHTML = '';
+                data.saran.forEach(saran => {
+                    const li = document.createElement('li');
+                    li.textContent = saran;
+                    surveySaranList.appendChild(li);
+                });
+
+                if (divisiChartInstance) {
+                    divisiChartInstance.data.labels = data.perDivisi.map(d => d.divisi);
+                    divisiChartInstance.data.datasets[0].data = data.perDivisi.map(d => d.skor);
+                    divisiChartInstance.update();
+                }
+
+                surveyButtons.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.quarter === quarter);
+                    btn.classList.toggle('bg-blue-700', btn.dataset.quarter === quarter);
+                    btn.classList.toggle('text-white', btn.dataset.quarter === quarter);
+                    btn.classList.toggle('bg-white', btn.dataset.quarter !== quarter);
+                    btn.classList.toggle('text-blue-700', btn.dataset.quarter !== quarter);
+                });
+            }
+
+            function initDashboardChart() {
+                const ctx = document.getElementById('dashboardChart').getContext('2d');
+                const data = [
+                    mockSurveyData.q1.kepuasan,
+                    mockSurveyData.q2.kepuasan,
+                    mockSurveyData.q3.kepuasan,
+                    mockSurveyData.q4.kepuasan
+                ];
+                const target = 85;
+
+                const kumulatif = (data.reduce((a, b) => a + b, 0) / data.length).toFixed(1);
+                kpiRataRata.textContent = kumulatif + '%';
+                if (kumulatif >= target) {
+                    kpiStatus.textContent = 'Tercapai';
+                    kpiStatus.classList.add('text-green-600');
+                } else {
+                    kpiStatus.textContent = 'Belum';
+                    kpiStatus.classList.add('text-red-600');
+                }
+
+                dashboardChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Triwulan 1', 'Triwulan 2', 'Triwulan 3', 'Triwulan 4'],
+                        datasets: [
+                            {
+                                label: 'Skor Kepuasan Aktual (%)',
+                                data: data,
+                                borderColor: '#1D4ED8',
+                                backgroundColor: 'rgba(29, 78, 216, 0.1)',
+                                borderWidth: 3,
+                                tension: 0.3,
+                                fill: true,
+                            },
+                            {
+                                label: 'Target Kepuasan (%)',
+                                data: [target, target, target, target],
+                                borderColor: '#DC2626',
+                                borderWidth: 2,
+                                borderDash: [5, 5],
+                                fill: false,
+                                pointRadius: 0,
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: false,
+                                min: 75,
+                                max: 90,
+                                ticks: {
+                                    callback: function(value) {
+                                        return value + '%'
+                                    }
+                                }
+                            }
+                        },
+                        plugins: {
+                            tooltip: {
+                                mode: 'index',
+                                intersect: false,
+                                callbacks: {
+                                    label: function(context) {
+                                        return `${context.dataset.label}: ${context.parsed.y.toFixed(1)}%`;
+                                    }
+                                }
+                            },
+                            legend: {
+                                position: 'bottom',
+                            }
+                        }
+                    }
+                });
+            }
+
+            function initDivisiChart() {
+                const ctx = document.getElementById('divisiChart').getContext('2d');
+                divisiChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: [],
+                        datasets: [{
+                            label: 'Skor Rata-rata (1-5)',
+                            data: [],
+                            backgroundColor: [
+                                'rgba(59, 130, 246, 0.7)',
+                                'rgba(16, 185, 129, 0.7)',
+                                'rgba(239, 68, 68, 0.7)',
+                                'rgba(245, 158, 11, 0.7)',
+                                'rgba(139, 92, 246, 0.7)',
+                            ],
+                            borderColor: [
+                                'rgba(59, 130, 246, 1)',
+                                'rgba(16, 185, 129, 1)',
+                                'rgba(239, 68, 68, 1)',
+                                'rgba(245, 158, 11, 1)',
+                                'rgba(139, 92, 246, 1)',
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        indexAxis: 'y',
+                        scales: {
+                            x: {
+                                beginAtZero: false,
+                                min: 3.5,
+                                max: 5.0
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            }
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    showPage(link.dataset.page);
+                });
+            });
+
+            surveyButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    updateSurveyView(button.dataset.quarter);
+                });
+            });
+
+            initDashboardChart();
+            initDivisiChart();
+            showPage('dashboard');
+            updateSurveyView('q1');
+        });
+    </script>
+</body>
+</html>
